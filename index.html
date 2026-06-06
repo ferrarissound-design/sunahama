@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🌊 砂浜ならし</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kaisei+Opti:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap');
+
+:root {
+  --sky-top: #a8d8f0;
+  --sky-bot: #dff0fa;
+  --sea1: #4ab0d9;
+  --sea2: #6dc8e8;
+  --sea-foam: rgba(255,255,255,0.7);
+  --sand-hi: #f5dfa0;
+  --sand-mid: #e8c97a;
+  --sand-lo: #c8a855;
+  --sand-flat: #f0d890;
+  --text-dark: #5a3e1b;
+  --text-mid: #8a6a3a;
+  --accent: #ff8c42;
+  --accent2: #ff5e7a;
+  --white: #fffdf5;
+  --card-bg: rgba(255,253,245,0.92);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 40%, var(--sea1) 40%, var(--sea2) 55%);
+  min-height: 100vh;
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+  position: relative;
+}
+
+/* 雲 */
+.cloud {
+  position: fixed;
+  border-radius: 50px;
+  background: rgba(255,255,255,0.75);
+  filter: blur(4px);
+  pointer-events: none;
+  animation: drift linear infinite;
+}
+@keyframes drift {
+  from { transform: translateX(-200px); }
+  to   { transform: translateX(calc(100vw + 200px)); }
+}
+
+/* ヘッダー */
+#header {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 520px;
+  padding: 14px 20px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#title {
+  font-family: 'Kaisei Opti', serif;
+  font-size: 1.5rem;
+  color: var(--white);
+  text-shadow: 0 2px 8px rgba(0,80,140,0.3);
+  letter-spacing: 2px;
+}
+
+#stage-badge {
+  background: var(--accent);
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 4px 14px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  box-shadow: 0 2px 8px rgba(255,140,66,0.4);
+}
+
+/* ゲームエリア全体 */
+#game-area {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 520px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 12px;
+  gap: 10px;
+}
+
+/* 波カード */
+#wave-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 10px 20px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 16px rgba(0,80,140,0.15);
+  border: 1.5px solid rgba(255,255,255,0.8);
+}
+
+#wave-label {
+  font-size: 0.75rem;
+  color: var(--text-mid);
+  letter-spacing: 1px;
+}
+
+#wave-timer-wrap {
+  flex: 1;
+  margin: 0 12px;
+  height: 8px;
+  background: rgba(74,176,217,0.2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#wave-timer-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sea1), var(--accent2));
+  border-radius: 4px;
+  transition: width 0.1s linear;
+}
+
+#wave-count {
+  font-weight: 800;
+  color: var(--sea1);
+  font-size: 0.85rem;
+}
+
+/* 達成率バー */
+#progress-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 10px 20px;
+  width: 100%;
+  box-shadow: 0 4px 16px rgba(0,80,140,0.15);
+  border: 1.5px solid rgba(255,255,255,0.8);
+}
+
+#progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+#progress-label {
+  font-size: 0.75rem;
+  color: var(--text-mid);
+}
+
+#progress-pct {
+  font-family: 'Kaisei Opti', serif;
+  font-size: 1.2rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+#progress-bar-wrap {
+  height: 10px;
+  background: rgba(232,201,122,0.3);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+#progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sand-mid), var(--accent));
+  border-radius: 5px;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 6px rgba(255,140,66,0.4);
+}
+
+#target-label {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: var(--text-mid);
+  text-align: right;
+}
+
+/* キャンバス */
+#canvas-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 8px 32px rgba(0,80,140,0.2),
+    0 0 0 2px rgba(255,255,255,0.6);
+  cursor: none;
+}
+
+#sand-canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+
+/* カスタムカーソル（熊手） */
+#cursor-hint {
+  position: absolute;
+  pointer-events: none;
+  font-size: 1.8rem;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  transition: transform 0.05s;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  z-index: 20;
+  display: none;
+}
+
+/* メッセージ */
+#message {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  background: var(--card-bg);
+  padding: 8px 20px;
+  border-radius: 20px;
+  box-shadow: 0 2px 8px rgba(0,80,140,0.1);
+  text-align: center;
+  min-height: 2em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* スタート画面 */
+#start-screen {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, #b8e4f8 0%, #e8f6ff 50%, #f5dfa0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  z-index: 200;
+  padding: 32px;
+}
+
+#start-title {
+  font-family: 'Kaisei Opti', serif;
+  font-size: 2.4rem;
+  color: var(--text-dark);
+  text-shadow: 0 2px 8px rgba(255,255,255,0.8);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.start-sub {
+  color: var(--text-mid);
+  text-align: center;
+  line-height: 2;
+  font-size: 0.95rem;
+  max-width: 300px;
+}
+.start-sub b { color: var(--accent); }
+
+.big-btn {
+  background: linear-gradient(135deg, var(--accent), #ff6b1a);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  padding: 14px 48px;
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(255,140,66,0.45);
+  transition: transform 0.15s, box-shadow 0.15s;
+  letter-spacing: 2px;
+}
+.big-btn:hover { transform: scale(1.05); box-shadow: 0 8px 28px rgba(255,140,66,0.55); }
+.big-btn:active { transform: scale(0.97); }
+
+/* クリア画面 */
+#clear-screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(168,216,240,0.92);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  z-index: 200;
+  padding: 32px;
+  backdrop-filter: blur(6px);
+}
+#clear-screen.show { display: flex; }
+
+#clear-emoji { font-size: 4rem; animation: bounce 0.6s ease infinite alternate; }
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+#clear-title {
+  font-family: 'Kaisei Opti', serif;
+  font-size: 2rem;
+  color: var(--text-dark);
+  text-align: center;
+}
+
+#clear-info {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 16px 28px;
+  text-align: center;
+  line-height: 2.2;
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  box-shadow: 0 4px 16px rgba(0,80,140,0.1);
+}
+#clear-info b { color: var(--accent); font-size: 1.1rem; }
+
+/* 波エフェクト */
+#wave-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: linear-gradient(180deg, transparent 30%, rgba(74,176,217,0.5) 60%, rgba(109,200,232,0.7) 100%);
+}
+#wave-overlay.active { opacity: 1; }
+
+.wave-text {
+  position: absolute;
+  bottom: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Kaisei Opti', serif;
+  font-size: 1.4rem;
+  color: white;
+  text-shadow: 0 2px 8px rgba(0,80,140,0.5);
+  white-space: nowrap;
+  opacity: 0;
+  animation: waveText 1.5s ease forwards;
+}
+@keyframes waveText {
+  0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  30% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+</style>
+</head>
+<body>
+
+<!-- 雲（JS生成） -->
+
+<!-- スタート画面 -->
+<div id="start-screen">
+  <div id="start-title">🌊 砂浜ならし</div>
+  <p class="start-sub">
+    波が運んできた砂を<b>なぞってならそう</b>。<br>
+    全体を<b>平坦に</b>したらクリア！<br><br>
+    でも時々<b>波が来て</b>砂が乱れるよ…🌀
+  </p>
+  <button class="big-btn" id="start-btn">はじめる 🏖️</button>
+</div>
+
+<!-- クリア画面 -->
+<div id="clear-screen">
+  <div id="clear-emoji">🏖️</div>
+  <div id="clear-title">きれいになった！</div>
+  <div id="clear-info" id="clear-info"></div>
+  <button class="big-btn" id="next-btn">つぎのビーチへ 🌊</button>
+</div>
+
+<!-- ヘッダー -->
+<div id="header">
+  <div id="title">🌊 砂浜ならし</div>
+  <div id="stage-badge">STAGE 1</div>
+</div>
+
+<!-- ゲームエリア -->
+<div id="game-area">
+
+  <!-- 波タイマー -->
+  <div id="wave-card">
+    <div id="wave-label">🌊 つぎの波まで</div>
+    <div id="wave-timer-wrap">
+      <div id="wave-timer-bar" style="width:100%"></div>
+    </div>
+    <div id="wave-count">×3</div>
+  </div>
+
+  <!-- 達成率 -->
+  <div id="progress-card">
+    <div id="progress-top">
+      <div id="progress-label">🏖️ 平坦さ</div>
+      <div id="progress-pct">0%</div>
+    </div>
+    <div id="progress-bar-wrap">
+      <div id="progress-bar" style="width:0%"></div>
+    </div>
+    <div id="target-label">目標: <span id="target-val">70</span>% 以上</div>
+  </div>
+
+  <!-- 砂浜キャンバス -->
+  <div id="canvas-wrap">
+    <canvas id="sand-canvas"></canvas>
+    <div id="wave-overlay"></div>
+    <div id="cursor-hint">🍴</div>
+  </div>
+
+  <!-- メッセージ -->
+  <div id="message">🖐️ 砂をなぞってならそう！</div>
+
+</div>
+
+<script>
+// ===== 設定 =====
+const STAGES = [
+  { roughness: 12, waveInterval: 14000, waveCount: 2, target: 55, waveDamage: 0.22 },
+  { roughness: 18, waveInterval: 12000, waveCount: 2, target: 62, waveDamage: 0.28 },
+  { roughness: 25, waveInterval: 10000, waveCount: 3, target: 68, waveDamage: 0.33 },
+  { roughness: 32, waveInterval: 9000,  waveCount: 3, target: 73, waveDamage: 0.38 },
+  { roughness: 40, waveInterval: 8000,  waveCount: 4, target: 77, waveDamage: 0.43 },
+  { roughness: 50, waveInterval: 7000,  waveCount: 5, target: 82, waveDamage: 0.50 },
+];
+
+const COLS = 80;       // 砂の列数
+const BRUSH_RADIUS = 4; // ブラシ半径（列数）
+const SMOOTH_STRENGTH = 0.4;
+
+// ===== 要素取得 =====
+const canvas = document.getElementById('sand-canvas');
+const ctx = canvas.getContext('2d');
+const waveBar = document.getElementById('wave-timer-bar');
+const waveCountEl = document.getElementById('wave-count');
+const progressBar = document.getElementById('progress-bar');
+const progressPct = document.getElementById('progress-pct');
+const targetVal = document.getElementById('target-val');
+const msgEl = document.getElementById('message');
+const stageBadge = document.getElementById('stage-badge');
+const cursorHint = document.getElementById('cursor-hint');
+const waveOverlay = document.getElementById('wave-overlay');
+
+// ===== 状態 =====
+let stage = 0;
+let heights = [];    // 0〜1 の高さ配列 (COLS個)
+let W, H;
+let isDrawing = false;
+let waveTimer = null;
+let waveIntervalTimer = null;
+let waveStart = 0;
+let waveDuration = 0;
+let wavesLeft = 0;
+let gameActive = false;
+let animFrame = null;
+let strokeCount = 0;
+
+// ===== 雲を生成 =====
+function createClouds() {
+  for (let i = 0; i < 5; i++) {
+    const c = document.createElement('div');
+    c.className = 'cloud';
+    const size = 60 + Math.random() * 100;
+    c.style.cssText = `
+      width:${size * 2}px; height:${size * 0.6}px;
+      top:${5 + Math.random() * 25}%;
+      animation-duration:${30 + Math.random() * 40}s;
+      animation-delay:-${Math.random() * 40}s;
+      opacity:${0.4 + Math.random() * 0.4};
+    `;
+    document.body.appendChild(c);
+  }
+}
+
+// ===== キャンバスサイズ =====
+function resizeCanvas() {
+  const wrap = document.getElementById('canvas-wrap');
+  const maxW = Math.min(window.innerWidth - 24, 496);
+  W = maxW;
+  H = Math.round(W * 0.45);
+  canvas.width = W;
+  canvas.height = H;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+}
+
+// ===== 砂の高さ生成 =====
+function generateSand(roughness) {
+  heights = [];
+  const base = 0.5;
+  for (let i = 0; i < COLS; i++) {
+    heights.push(base + (Math.random() - 0.5) * (roughness / 100) * 2);
+  }
+  // 端を滑らかに
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < COLS - 1; i++) {
+      heights[i] = (heights[i-1] + heights[i] * 2 + heights[i+1]) / 4;
+    }
+  }
+  clampHeights();
+}
+
+function clampHeights() {
+  for (let i = 0; i < COLS; i++) {
+    heights[i] = Math.max(0.15, Math.min(0.85, heights[i]));
+  }
+}
+
+
+// ===== Web Audio サウンド =====
+var audioCtx = null;
+function getAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return null; }
+  }
+  return audioCtx;
+}
+
+function playSwoosh() {
+  var ac = getAudio(); if (!ac) return;
+  try {
+    var buf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.2), ac.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2) * 0.15;
+    }
+    var src = ac.createBufferSource();
+    src.buffer = buf;
+    var gain = ac.createGain();
+    gain.gain.setValueAtTime(0.4, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.2);
+    var filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1200;
+    src.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+    src.start();
+  } catch(e) {}
+}
+
+function playWave() {
+  var ac = getAudio(); if (!ac) return;
+  try {
+    var dur = 1.2;
+    var buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) {
+      var t = i / ac.sampleRate;
+      var env = Math.min(t * 3, 1) * Math.pow(1 - t / dur, 1.5);
+      data[i] = (Math.random() * 2 - 1) * env * 0.25;
+    }
+    var src = ac.createBufferSource();
+    src.buffer = buf;
+    var gain = ac.createGain();
+    gain.gain.value = 0.4;
+    var filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 600;
+    src.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+    src.start();
+  } catch(e) {}
+}
+
+function playClear() {
+  var ac = getAudio(); if (!ac) return;
+  try {
+    var notes = [523, 659, 784, 1047];
+    for (var i = 0; i < notes.length; i++) {
+      (function(freq, delay) {
+        var osc = ac.createOscillator();
+        var gain = ac.createGain();
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0, ac.currentTime + delay);
+        gain.gain.linearRampToValueAtTime(0.15, ac.currentTime + delay + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + delay + 0.35);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(ac.currentTime + delay);
+        osc.stop(ac.currentTime + delay + 0.4);
+      })(notes[i], i * 0.12);
+    }
+  } catch(e) {}
+}
+
+// ===== パーティクル =====
+var particles = [];
+
+function spawnParticles(colX) {
+  var ci = Math.floor(colX / (W / COLS));
+  var px = ci * (W / COLS) + (W / COLS) / 2;
+  var py = H * (1 - heights[Math.min(ci, COLS - 1)]);
+  for (var i = 0; i < 4; i++) {
+    particles.push({
+      x: px + (Math.random() - 0.5) * 20,
+      y: py - Math.random() * 4,
+      vx: (Math.random() - 0.5) * 1.5,
+      vy: -Math.random() * 1.0 - 0.3,
+      life: 1.0,
+      size: 2 + Math.random() * 2.5
+    });
+  }
+}
+
+function updateParticles() {
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.06;
+    p.life -= 0.05;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticles() {
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i];
+    ctx.globalAlpha = p.life * 0.65;
+    ctx.fillStyle = 'rgb(240,210,130)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ===== 描画 =====
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawSky();
+  drawSand();
+  drawShells();
+  updateParticles();
+  drawParticles();
+}
+
+function drawSky() {
+  // 空と海はCSSで、ここでは砂の下を塗る
+}
+
+function drawSand() {
+  const cellW = W / COLS;
+  const avg = getAverage();
+
+  for (let i = 0; i < COLS; i++) {
+    const h = heights[i];
+    const sandTop = H * (1 - h);
+    const diff = Math.abs(h - avg);
+
+    // 高さによって色を変える
+    const r = lerp(200, 245, h);
+    const g = lerp(160, 220, h);
+    const b = lerp(80, 150, h);
+
+    // 凸凹が大きいほど暗め
+    const shade = Math.max(0, 1 - diff * 3);
+    const fr = Math.round(r * shade);
+    const fg = Math.round(g * shade);
+    const fb = Math.round(b * shade);
+
+    ctx.fillStyle = `rgb(${fr},${fg},${fb})`;
+    ctx.fillRect(i * cellW, sandTop, cellW + 1, H - sandTop);
+
+    // 砂の上端ハイライト
+    const gr = ctx.createLinearGradient(0, sandTop, 0, sandTop + 6);
+    gr.addColorStop(0, `rgba(255,250,220,${0.5 * shade})`);
+    gr.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(i * cellW, sandTop, cellW + 1, 8);
+  }
+
+  // 砂の表面ラインをスムーズに
+  ctx.beginPath();
+  ctx.moveTo(0, H * (1 - heights[0]));
+  for (let i = 1; i < COLS; i++) {
+    const x0 = (i - 0.5) * (W / COLS);
+    const x1 = i * (W / COLS);
+    const y0 = H * (1 - (heights[i-1] + heights[i]) / 2);
+    const y1 = H * (1 - heights[i]);
+    ctx.quadraticCurveTo(x0, y0, x1, y1);
+  }
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,250,200,0.08)';
+  ctx.fill();
+}
+
+// 貝殻の装飾（静的、ステージに1個だけ）
+let shellPos = [];
+function placeShells() {
+  shellPos = [];
+  const cfg = STAGES[Math.min(stage, STAGES.length-1)];
+  const count = 2 + stage;
+  for (let i = 0; i < count; i++) {
+    shellPos.push({
+      xi: Math.floor(Math.random() * (COLS - 4)) + 2,
+      emoji: ['🐚','⭐','🪸','🐠','🦀'][Math.floor(Math.random()*5)],
+    });
+  }
+}
+
+function drawShells() {
+  const cellW = W / COLS;
+  for (const s of shellPos) {
+    const x = s.xi * cellW;
+    const y = H * (1 - heights[s.xi]) - 12;
+    ctx.font = '16px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.emoji, x, y);
+  }
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// ===== 平坦さ計算 =====
+function getAverage() {
+  return heights.reduce((s, v) => s + v, 0) / COLS;
+}
+
+function getFlatness() {
+  const avg = getAverage();
+  const variance = heights.reduce((s, v) => s + Math.abs(v - avg), 0) / COLS;
+  // variance 0 = 完全平坦, 大きいほど凸凹
+  // 0.3以下なら100%とする
+  const score = Math.max(0, 1 - variance / 0.18);
+  return Math.round(score * 100);
+}
+
+function updateProgress() {
+  const pct = getFlatness();
+  progressBar.style.width = pct + '%';
+  progressPct.textContent = pct + '%';
+  progressBar.style.background = pct >= STAGES[Math.min(stage,STAGES.length-1)].target
+    ? 'linear-gradient(90deg, #4ab0d9, #2ecc71)'
+    : 'linear-gradient(90deg, #e8c97a, #ff8c42)';
+
+  const target = STAGES[Math.min(stage,STAGES.length-1)].target;
+  if (pct >= target && gameActive) {
+    stageClear();
+  }
+}
+
+// ===== ブラシ（なぞる） =====
+function smoothAt(colX, strength) {
+  const ci = Math.floor(colX / (W / COLS));
+  const avg = getAverage();
+  for (let i = ci - BRUSH_RADIUS; i <= ci + BRUSH_RADIUS; i++) {
+    if (i < 0 || i >= COLS) continue;
+    const dist = Math.abs(i - ci) / BRUSH_RADIUS;
+    const factor = (1 - dist * dist) * strength * SMOOTH_STRENGTH;
+    heights[i] += (avg - heights[i]) * factor;
+  }
+  clampHeights();
+  if (Math.random() < 0.2) spawnParticles(colX);
+  if (Math.random() < 0.12) playSwoosh();
+}
+
+// ===== 波 =====
+function startWaveCycle() {
+  const cfg = STAGES[Math.min(stage, STAGES.length-1)];
+  waveDuration = cfg.waveInterval;
+  wavesLeft = cfg.waveCount;
+  waveCountEl.textContent = `×${wavesLeft}`;
+  scheduleNextWave();
+}
+
+function scheduleNextWave() {
+  if (!gameActive) return;
+  const cfg = STAGES[Math.min(stage, STAGES.length-1)];
+  waveStart = Date.now();
+  clearInterval(waveIntervalTimer);
+  waveIntervalTimer = setInterval(function() {
+    if (!gameActive) return;
+    const elapsed = Date.now() - waveStart;
+    const pct = Math.max(0, 100 - (elapsed / cfg.waveInterval) * 100);
+    waveBar.style.width = pct + '%';
+  }, 80);
+
+  waveTimer = setTimeout(function() {
+    if (!gameActive) return;
+    doWave();
+  }, cfg.waveInterval);
+}
+
+function doWave() {
+  if (!gameActive) return;
+  wavesLeft--;
+  waveCountEl.textContent = `×${Math.max(0, wavesLeft)}`;
+
+  // 波エフェクト
+  playWave();
+  waveOverlay.classList.add('active');
+  const wt = document.createElement('div');
+  wt.className = 'wave-text';
+  wt.textContent = '🌊 波が来た！';
+  waveOverlay.appendChild(wt);
+  setTimeout(function() {
+    waveOverlay.classList.remove('active');
+    waveOverlay.innerHTML = '';
+  }, 1500);
+
+  // 砂を荒らす
+  const cfg = STAGES[Math.min(stage, STAGES.length-1)];
+  const dmg = cfg.waveDamage;
+  for (let i = 0; i < COLS; i++) {
+    const noise = (Math.random() - 0.5) * dmg;
+    heights[i] = heights[i] * (1 - dmg * 0.3) + 0.5 * dmg * 0.3 + noise;
+  }
+  // 波打ち際スムーズ
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < COLS - 1; i++) {
+      heights[i] = (heights[i-1] + heights[i]*2 + heights[i+1]) / 4;
+    }
+  }
+  clampHeights();
+
+  msgEl.innerHTML = '🌊 波に荒らされた！またならそう！';
+  setTimeout(function() {
+    if (gameActive) msgEl.innerHTML = '🖐️ 砂をなぞってならそう！';
+  }, 2000);
+
+  if (wavesLeft <= 0) {
+    // 波終了
+    waveBar.style.width = '100%';
+    waveCountEl.textContent = '✅';
+    clearInterval(waveIntervalTimer);
+  } else {
+    scheduleNextWave();
+  }
+  updateProgress();
+}
+
+// ===== ステージ開始 =====
+function startStage(s) {
+  stage = s;
+  const cfg = STAGES[Math.min(s, STAGES.length-1)];
+  generateSand(cfg.roughness);
+  placeShells();
+  strokeCount = 0;
+  gameActive = true;
+  stageBadge.textContent = `STAGE ${s+1}`;
+  targetVal.textContent = cfg.target;
+  waveCountEl.textContent = `×${cfg.waveCount}`;
+  waveBar.style.width = '100%';
+  msgEl.innerHTML = '🖐️ 砂をなぞってならそう！';
+  clearTimers();
+  startWaveCycle();
+  updateProgress();
+  if (animFrame) cancelAnimationFrame(animFrame);
+  loop();
+}
+
+function loop() {
+  draw();
+  updateProgress();
+  animFrame = requestAnimationFrame(loop);
+}
+
+function clearTimers() {
+  if (waveTimer) clearTimeout(waveTimer);
+  clearInterval(waveIntervalTimer);
+  waveTimer = null;
+}
+
+// ===== クリア =====
+function stageClear() {
+  gameActive = false;
+  clearTimers();
+  cancelAnimationFrame(animFrame);
+  draw();
+
+  const pct = getFlatness();
+  const nextS = stage + 1;
+
+  document.getElementById('clear-info').innerHTML =
+    `ステージ <b>${stage+1}</b> クリア！<br>` +
+    `平坦さ: <b>${pct}%</b>（目標 ${STAGES[Math.min(stage,STAGES.length-1)].target}%）<br>` +
+    `ならした回数: <b>${strokeCount}</b> 回`;
+
+  playClear();
+  var cs = document.getElementById('clear-screen');
+  cs.classList.add('show');
+
+  document.getElementById('next-btn').onclick = function() {
+    cs.classList.remove('show');
+    if (nextS < STAGES.length) {
+      startStage(nextS);
+    } else {
+      document.getElementById('clear-title').textContent = '全ビーチ制覇！';
+      document.getElementById('clear-info').innerHTML =
+        'すべてのビーチをならした！<br>あなたは砂浜の達人です！';
+      document.getElementById('next-btn').textContent = 'もう一度';
+      document.getElementById('next-btn').onclick = function() {
+        cs.classList.remove('show');
+        document.getElementById('clear-title').textContent = 'きれいになった！';
+        document.getElementById('next-btn').textContent = 'つぎのビーチへ';
+        startStage(0);
+      };
+      cs.classList.add('show');
+    }
+  };
+}
+
+// ===== 入力処理 =====
+function getColX(e) {
+  const rect = canvas.getBoundingClientRect();
+  let x;
+  if (e.touches) {
+    x = e.touches[0].clientX - rect.left;
+  } else {
+    x = e.clientX - rect.left;
+  }
+  return x * (W / rect.width);
+}
+
+function getRelY(e) {
+  const rect = canvas.getBoundingClientRect();
+  let y;
+  if (e.touches) {
+    y = e.touches[0].clientY - rect.top;
+  } else {
+    y = e.clientY - rect.top;
+  }
+  return y * (H / rect.height);
+}
+
+function onMove(e) {
+  e.preventDefault();
+  if (!gameActive) return;
+  const x = getColX(e);
+  const y = getRelY(e);
+
+  // カーソル表示 (PCのみ)
+  var rect = canvas.getBoundingClientRect();
+  if (!e.touches) {
+    cursorHint.style.left = (e.clientX - rect.left) + 'px';
+    cursorHint.style.top  = (e.clientY - rect.top)  + 'px';
+    cursorHint.style.display = 'block';
+  } else {
+    cursorHint.style.display = 'none';
+  }
+
+  if (!isDrawing) return;
+  // 砂の上半分だけ反応
+  const sandTop = H * (1 - heights[Math.floor(x / (W / COLS))]);
+  if (y < sandTop - 10) return;
+  smoothAt(x, 1.0);
+  strokeCount++;
+}
+
+canvas.addEventListener('mousedown', function(e) { isDrawing = true; onMove(e); });
+canvas.addEventListener('mousemove', onMove);
+canvas.addEventListener('mouseup', function() { isDrawing = false; });
+canvas.addEventListener('mouseleave', function() {
+  isDrawing = false;
+  cursorHint.style.display = 'none';
+});
+
+canvas.addEventListener('touchstart', function(e) { e.preventDefault(); isDrawing = true; onMove(e); }, {passive:false});
+canvas.addEventListener('touchmove', function(e) { e.preventDefault(); onMove(e); }, {passive:false});
+canvas.addEventListener('touchend', function() { isDrawing = false; });
+
+// ===== 初期化 =====
+document.getElementById('start-btn').addEventListener('click', function() {
+  document.getElementById('start-screen').style.display = 'none';
+  startStage(0);
+});
+
+createClouds();
+resizeCanvas();
+
+window.addEventListener('resize', function() {
+  resizeCanvas();
+  if (!gameActive) { generateSand(STAGES[0].roughness); draw(); }
+});
+
+generateSand(18);
+draw();
+</script>
+</body>
+</html>
